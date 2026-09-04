@@ -1,0 +1,1290 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  code String @unique @db.VarChar(30) @map("code")
+  name String @db.VarChar(200) @map("name")
+  legalName String? @db.VarChar(250) @map("legal_name")
+  taxNumber String? @db.VarChar(100) @map("tax_number")
+  email String? @db.VarChar(150) @map("email")
+  phone String? @db.VarChar(50) @map("phone")
+  address String? @map("address")
+  currencyCode String @default("IDR") @db.Char(3) @map("currency_code")
+  timezone String @default("Asia/Jakarta") @db.VarChar(60) @map("timezone")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  branches            Branch[]
+  warehouses          Warehouse[]
+  customers           Customer[]
+  suppliers           Supplier[]
+  products            Product[]
+  variants            ProductVariant[]
+  batches             InventoryBatch[]
+  serials             InventorySerial[]
+  taxes               Tax[]
+  fiscalPeriods       FiscalPeriod[]
+  chartOfAccounts     ChartOfAccount[]
+  priceLists          PriceList[]
+  productCategories   ProductCategory[]
+  brands              Brand[]
+  productAttributes   ProductAttribute[]
+  workCenters         WorkCenter[]
+  billOfMaterials     BillOfMaterial[]
+  cashAccounts        CashAccount[]
+  userCompanies       UserCompany[]
+  userRoles           UserRole[]
+  companyAccountSetting CompanyAccountSetting?
+  stockTransfers      StockTransfer[]
+  stockOpnames        StockOpname[]
+  journalEntries      JournalEntry[]
+  quotations          Quotation[]
+  salesOrders         SalesOrder[]
+  salesInvoices       SalesInvoice[]
+  deliveries          Delivery[]
+  expenses            Expense[]
+  purchaseRequests    PurchaseRequest[]
+  purchaseOrders      PurchaseOrder[]
+  goodsReceipts       GoodsReceipt[]
+  purchaseInvoices    PurchaseInvoice[]
+  customerPayments    CustomerPayment[]
+  supplierPayments    SupplierPayment[]
+  documentSequences   DocumentSequence[]
+  idempotencyKeys     IdempotencyKey[]
+
+  @@map("companies")
+}
+
+model Branch {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(30) @map("code")
+  name String @db.VarChar(150) @map("name")
+  email String? @db.VarChar(150) @map("email")
+  phone String? @db.VarChar(50) @map("phone")
+  address String? @map("address")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  company      Company    @relation(fields: [companyId], references: [id])
+  warehouses   Warehouse[]
+  quotations      Quotation[]
+  salesOrders     SalesOrder[]
+  salesInvoices   SalesInvoice[]
+  purchaseRequests PurchaseRequest[]
+  purchaseOrders  PurchaseOrder[]
+
+  @@unique([companyId, code])
+  @@map("branches")
+}
+
+model User {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  username String @unique @db.VarChar(80) @map("username")
+  email String @unique @db.VarChar(150) @map("email")
+  passwordHash String @map("password_hash")
+  fullName String @db.VarChar(150) @map("full_name")
+  status String @default("active") @db.VarChar(20) @map("status")
+  lastLoginAt DateTime? @db.Timestamptz(6) @map("last_login_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  userCompanies UserCompany[]
+  userRoles     UserRole[]
+
+  @@map("users")
+}
+
+model Role {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  code String @unique @db.VarChar(50) @map("code")
+  name String @db.VarChar(100) @map("name")
+  description String? @map("description")
+
+  userRoles       UserRole[]
+  rolePermissions RolePermission[]
+  approvalSteps   ApprovalStep[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  code String @unique @db.VarChar(100) @map("code")
+  name String @db.VarChar(150) @map("name")
+
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model UserCompany {
+  userId String @db.Uuid @map("user_id")
+  companyId String @db.Uuid @map("company_id")
+  isDefault Boolean @default(false) @map("is_default")
+
+  user    User    @relation(fields: [userId], references: [id])
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@id([userId, companyId])
+  @@map("user_companies")
+}
+
+model UserRole {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  userId String @db.Uuid @map("user_id")
+  roleId String @db.Uuid @map("role_id")
+  companyId String? @db.Uuid @map("company_id")
+
+  user    User     @relation(fields: [userId], references: [id])
+  role    Role     @relation(fields: [roleId], references: [id])
+  company Company? @relation(fields: [companyId], references: [id])
+
+  @@unique([userId, roleId, companyId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId String @db.Uuid @map("role_id")
+  permissionId String @db.Uuid @map("permission_id")
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model Currency {
+  code String @id @db.Char(3) @map("code")
+  name String @db.VarChar(80) @map("name")
+  symbol String? @db.VarChar(10) @map("symbol")
+  decimalPlaces Int @default(2) @map("decimal_places")
+
+  priceLists PriceList[]
+
+  @@map("currencies")
+}
+
+model Unit {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  code String @unique @db.VarChar(20) @map("code")
+  name String @db.VarChar(80) @map("name")
+  decimalPlaces Int @default(0) @map("decimal_places")
+
+  products Product[]
+  variants ProductVariant[]
+
+  @@map("units")
+}
+
+model ProductCategory {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String? @db.Uuid @map("company_id")
+  parentId String? @db.Uuid @map("parent_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(150) @map("name")
+  status String @default("active") @db.VarChar(20) @map("status")
+
+  company  Company?         @relation(fields: [companyId], references: [id])
+  products Product[]
+
+  @@unique([companyId, code])
+  @@map("product_categories")
+}
+
+model Brand {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String? @db.Uuid @map("company_id")
+  name String @db.VarChar(100) @map("name")
+
+  company  Company? @relation(fields: [companyId], references: [id])
+  products Product[]
+
+  @@unique([companyId, name])
+  @@map("brands")
+}
+
+model Tax {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(30) @map("code")
+  name String @db.VarChar(100) @map("name")
+  rate Decimal @default(0) @db.Decimal(7, 4) @map("rate")
+  isInclusive Boolean @default(false) @map("is_inclusive")
+  status String @default("active") @db.VarChar(20) @map("status")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("taxes")
+}
+
+model Customer {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(200) @map("name")
+  taxNumber String? @db.VarChar(100) @map("tax_number")
+  email String? @db.VarChar(150) @map("email")
+  phone String? @db.VarChar(50) @map("phone")
+  address String? @map("address")
+  creditLimit Decimal @default(0) @db.Decimal(18, 2) @map("credit_limit")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  company         Company           @relation(fields: [companyId], references: [id])
+  quotations      Quotation[]
+  salesOrders     SalesOrder[]
+  salesInvoices   SalesInvoice[]
+  customerPayments CustomerPayment[]
+
+  @@unique([companyId, code])
+  @@map("customers")
+}
+
+model Supplier {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(200) @map("name")
+  taxNumber String? @db.VarChar(100) @map("tax_number")
+  email String? @db.VarChar(150) @map("email")
+  phone String? @db.VarChar(50) @map("phone")
+  address String? @map("address")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  company          Company           @relation(fields: [companyId], references: [id])
+  purchaseOrders   PurchaseOrder[]
+  goodsReceipts    GoodsReceipt[]
+  purchaseInvoices PurchaseInvoice[]
+  supplierPayments SupplierPayment[]
+
+  @@unique([companyId, code])
+  @@map("suppliers")
+}
+
+model Product {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  categoryId String? @db.Uuid @map("category_id")
+  brandId String? @db.Uuid @map("brand_id")
+  baseUnitId String @db.Uuid @map("base_unit_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(200) @map("name")
+  description String? @map("description")
+  productType String @default("variable") @db.VarChar(20) @map("product_type")
+  trackBatch Boolean @default(false) @map("track_batch")
+  trackSerial Boolean @default(false) @map("track_serial")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  category ProductCategory?  @relation(fields: [categoryId], references: [id])
+  brand    Brand?            @relation(fields: [brandId], references: [id])
+  baseUnit Unit              @relation(fields: [baseUnitId], references: [id])
+  variants ProductVariant[]
+
+  @@unique([companyId, code])
+  @@map("products")
+}
+
+model ProductAttribute {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  name String @db.VarChar(100) @map("name")
+
+  company Company                @relation(fields: [companyId], references: [id])
+  values  ProductAttributeValue[]
+
+  @@unique([companyId, name])
+  @@map("product_attributes")
+}
+
+model ProductAttributeValue {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  attributeId String @db.Uuid @map("attribute_id")
+  value String @db.VarChar(100) @map("value")
+
+  attribute     ProductAttribute      @relation(fields: [attributeId], references: [id])
+  variantValues ProductVariantValue[]
+
+  @@unique([attributeId, value])
+  @@map("product_attribute_values")
+}
+
+model ProductVariant {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  productId String @db.Uuid @map("product_id")
+  companyId String @db.Uuid @map("company_id")
+  unitId String @db.Uuid @map("unit_id")
+  sku String @db.VarChar(100) @map("sku")
+  barcode String? @db.VarChar(100) @map("barcode")
+  variantName String? @db.VarChar(200) @map("variant_name")
+  costPrice Decimal @default(0) @db.Decimal(18, 2) @map("cost_price")
+  sellingPrice Decimal @default(0) @db.Decimal(18, 2) @map("selling_price")
+  weightGram Decimal @default(0) @db.Decimal(12, 3) @map("weight_gram")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  product             Product                @relation(fields: [productId], references: [id])
+  company             Company                @relation(fields: [companyId], references: [id])
+  unit                Unit                   @relation(fields: [unitId], references: [id])
+  variantValues       ProductVariantValue[]
+  stockBalances       StockBalance[]
+  stockTransactions   StockTransaction[]
+  batches             InventoryBatch[]
+  serials             InventorySerial[]
+  priceListItems      PriceListItem[]
+  quotationItems      QuotationItem[]
+  salesOrderItems     SalesOrderItem[]
+  deliveryItems       DeliveryItem[]
+  salesInvoiceItems   SalesInvoiceItem[]
+  purchaseRequestItems PurchaseRequestItem[]
+  purchaseOrderItems  PurchaseOrderItem[]
+  goodsReceiptItems   GoodsReceiptItem[]
+  purchaseInvoiceItems PurchaseInvoiceItem[]
+  stockTransferItems  StockTransferItem[]
+  stockOpnameItems    StockOpnameItem[]
+  finishedBoms        BillOfMaterial[]       @relation("BomFinished")
+  materialBomItems    BomItem[]              @relation("BomMaterial")
+  productionMaterials ProductionMaterial[]   @relation("ProductionMaterial")
+  productionOutputs   ProductionOutput[]     @relation("ProductionOutput")
+
+  @@unique([companyId, sku])
+  @@unique([companyId, barcode])
+  @@map("product_variants")
+}
+
+model ProductVariantValue {
+  variantId String @db.Uuid @map("variant_id")
+  attributeValueId String @db.Uuid @map("attribute_value_id")
+
+  variant        ProductVariant        @relation(fields: [variantId], references: [id])
+  attributeValue ProductAttributeValue @relation(fields: [attributeValueId], references: [id])
+
+  @@id([variantId, attributeValueId])
+  @@map("product_variant_values")
+}
+
+model PriceList {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(100) @map("name")
+  currencyCode String @db.Char(3) @map("currency_code")
+
+  company  Company           @relation(fields: [companyId], references: [id])
+  currency Currency          @relation(fields: [currencyCode], references: [code])
+  items    PriceListItem[]
+
+  @@unique([companyId, code])
+  @@map("price_lists")
+}
+
+model PriceListItem {
+  priceListId String @db.Uuid @map("price_list_id")
+  variantId String @db.Uuid @map("variant_id")
+  price Decimal @db.Decimal(18, 2) @map("price")
+  minQuantity Decimal @default(1) @db.Decimal(18, 3) @map("min_quantity")
+
+  priceList PriceList     @relation(fields: [priceListId], references: [id])
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@id([priceListId, variantId, minQuantity])
+  @@map("price_list_items")
+}
+
+model Warehouse {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(150) @map("name")
+  address String? @map("address")
+  status String @default("active") @db.VarChar(20) @map("status")
+
+  company           Company             @relation(fields: [companyId], references: [id])
+  branch            Branch?             @relation(fields: [branchId], references: [id])
+  locations         WarehouseLocation[]
+  stockBalances     StockBalance[]
+  stockTransactions StockTransaction[]
+  transfersFrom     StockTransfer[]     @relation("TransferFrom")
+  transfersTo       StockTransfer[]     @relation("TransferTo")
+  stockOpnames      StockOpname[]
+  deliveries        Delivery[]
+  goodsReceipts     GoodsReceipt[]
+  productionOrders  ProductionOrder[]
+
+  @@unique([companyId, code])
+  @@map("warehouses")
+}
+
+model WarehouseLocation {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(100) @map("name")
+
+  warehouse     Warehouse       @relation(fields: [warehouseId], references: [id])
+  stockBalances StockBalance[]
+
+  @@unique([warehouseId, code])
+  @@map("warehouse_locations")
+}
+
+model InventoryBatch {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  variantId String @db.Uuid @map("variant_id")
+  batchNumber String @db.VarChar(100) @map("batch_number")
+  manufactureDate DateTime? @db.Date @map("manufacture_date")
+  expiryDate DateTime? @db.Date @map("expiry_date")
+
+  company           Company            @relation(fields: [companyId], references: [id])
+  variant           ProductVariant     @relation(fields: [variantId], references: [id])
+  stockBalances     StockBalance[]
+  stockTransactions StockTransaction[]
+
+  @@unique([companyId, variantId, batchNumber])
+  @@map("inventory_batches")
+}
+
+model InventorySerial {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  variantId String @db.Uuid @map("variant_id")
+  serialNumber String @db.VarChar(150) @map("serial_number")
+  status String @default("available") @db.VarChar(20) @map("status")
+
+  company Company        @relation(fields: [companyId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@unique([companyId, serialNumber])
+  @@map("inventory_serials")
+}
+
+model StockBalance {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  locationId String? @db.Uuid @map("location_id")
+  variantId String @db.Uuid @map("variant_id")
+  batchId String? @db.Uuid @map("batch_id")
+  quantity Decimal @default(0) @db.Decimal(18, 3) @map("quantity")
+  reservedQuantity Decimal @default(0) @db.Decimal(18, 3) @map("reserved_quantity")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id])
+  location  WarehouseLocation? @relation(fields: [locationId], references: [id])
+  variant   ProductVariant   @relation(fields: [variantId], references: [id])
+  batch     InventoryBatch?  @relation(fields: [batchId], references: [id])
+
+  @@index([variantId])
+  @@map("stock_balances")
+}
+
+model StockTransaction {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  variantId String @db.Uuid @map("variant_id")
+  batchId String? @db.Uuid @map("batch_id")
+  serialId String? @db.Uuid @map("serial_id")
+  transactionType String @db.VarChar(30) @map("transaction_type")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitCost Decimal @default(0) @db.Decimal(18, 2) @map("unit_cost")
+  referenceType String? @db.VarChar(50) @map("reference_type")
+  referenceId String? @db.Uuid @map("reference_id")
+  notes String? @map("notes")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id])
+  variant   ProductVariant   @relation(fields: [variantId], references: [id])
+  batch     InventoryBatch?  @relation(fields: [batchId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@map("stock_transactions")
+}
+
+model StockTransfer {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  transferNumber String @db.VarChar(50) @map("transfer_number")
+  fromWarehouseId String @db.Uuid @map("from_warehouse_id")
+  toWarehouseId String @db.Uuid @map("to_warehouse_id")
+  transferDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("transfer_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  notes String? @map("notes")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company      Company             @relation(fields: [companyId], references: [id])
+  fromWarehouse Warehouse          @relation("TransferFrom", fields: [fromWarehouseId], references: [id])
+  toWarehouse   Warehouse           @relation("TransferTo", fields: [toWarehouseId], references: [id])
+  items        StockTransferItem[]
+
+  @@unique([companyId, transferNumber])
+  @@map("stock_transfers")
+}
+
+model StockTransferItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  transferId String @db.Uuid @map("transfer_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+
+  transfer StockTransfer   @relation(fields: [transferId], references: [id])
+  variant  ProductVariant  @relation(fields: [variantId], references: [id])
+
+  @@map("stock_transfer_items")
+}
+
+model StockOpname {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  opnameNumber String @db.VarChar(50) @map("opname_number")
+  opnameDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("opname_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+
+  company   Company          @relation(fields: [companyId], references: [id])
+  warehouse Warehouse        @relation(fields: [warehouseId], references: [id])
+  items     StockOpnameItem[]
+
+  @@unique([companyId, opnameNumber])
+  @@map("stock_opnames")
+}
+
+model StockOpnameItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  opnameId String @db.Uuid @map("opname_id")
+  variantId String @db.Uuid @map("variant_id")
+  systemQuantity Decimal @default(0) @db.Decimal(18, 3) @map("system_quantity")
+  countedQuantity Decimal @default(0) @db.Decimal(18, 3) @map("counted_quantity")
+
+  opname  StockOpname    @relation(fields: [opnameId], references: [id])
+  variant ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("stock_opname_items")
+}
+
+model Quotation {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  customerId String @db.Uuid @map("customer_id")
+  quotationNumber String @db.VarChar(50) @map("quotation_number")
+  quotationDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("quotation_date")
+  validUntil DateTime? @db.Date @map("valid_until")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  subtotal Decimal @default(0) @db.Decimal(18, 2) @map("subtotal")
+  taxAmount Decimal @default(0) @db.Decimal(18, 2) @map("tax_amount")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  totalAmount Decimal @default(0) @db.Decimal(18, 2) @map("total_amount")
+  notes String? @map("notes")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company     Company         @relation(fields: [companyId], references: [id])
+  branch      Branch?         @relation(fields: [branchId], references: [id])
+  customer    Customer        @relation(fields: [customerId], references: [id])
+  items       QuotationItem[]
+  salesOrders SalesOrder[]
+
+  @@unique([companyId, quotationNumber])
+  @@map("quotations")
+}
+
+model QuotationItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  quotationId String @db.Uuid @map("quotation_id")
+  variantId String @db.Uuid @map("variant_id")
+  description String? @map("description")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitPrice Decimal @db.Decimal(18, 2) @map("unit_price")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  taxId String? @db.Uuid @map("tax_id")
+  lineTotal Decimal @default(0) @db.Decimal(18, 2) @map("line_total")
+
+  quotation Quotation      @relation(fields: [quotationId], references: [id])
+  variant   ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("quotation_items")
+}
+
+model SalesOrder {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  customerId String @db.Uuid @map("customer_id")
+  quotationId String? @db.Uuid @map("quotation_id")
+  orderNumber String @db.VarChar(50) @map("order_number")
+  orderDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("order_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  subtotal Decimal @default(0) @db.Decimal(18, 2) @map("subtotal")
+  taxAmount Decimal @default(0) @db.Decimal(18, 2) @map("tax_amount")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  totalAmount Decimal @default(0) @db.Decimal(18, 2) @map("total_amount")
+  notes String? @map("notes")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company       Company           @relation(fields: [companyId], references: [id])
+  branch        Branch?           @relation(fields: [branchId], references: [id])
+  customer      Customer          @relation(fields: [customerId], references: [id])
+  quotation     Quotation?        @relation(fields: [quotationId], references: [id])
+  items         SalesOrderItem[]
+  deliveries    Delivery[]
+  salesInvoices SalesInvoice[]
+
+  @@unique([companyId, orderNumber])
+  @@map("sales_orders")
+}
+
+model SalesOrderItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  salesOrderId String @db.Uuid @map("sales_order_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitPrice Decimal @db.Decimal(18, 2) @map("unit_price")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  taxId String? @db.Uuid @map("tax_id")
+  lineTotal Decimal @default(0) @db.Decimal(18, 2) @map("line_total")
+
+  salesOrder SalesOrder     @relation(fields: [salesOrderId], references: [id])
+  variant    ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("sales_order_items")
+}
+
+model Delivery {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  salesOrderId String? @db.Uuid @map("sales_order_id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  deliveryNumber String @db.VarChar(50) @map("delivery_number")
+  deliveryDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("delivery_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+
+  company    Company         @relation(fields: [companyId], references: [id])
+  salesOrder SalesOrder?     @relation(fields: [salesOrderId], references: [id])
+  warehouse  Warehouse       @relation(fields: [warehouseId], references: [id])
+  items      DeliveryItem[]
+
+  @@unique([companyId, deliveryNumber])
+  @@map("deliveries")
+}
+
+model DeliveryItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  deliveryId String @db.Uuid @map("delivery_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  batchId String? @db.Uuid @map("batch_id")
+  serialId String? @db.Uuid @map("serial_id")
+
+  delivery Delivery       @relation(fields: [deliveryId], references: [id])
+  variant  ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("delivery_items")
+}
+
+model SalesInvoice {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  customerId String @db.Uuid @map("customer_id")
+  salesOrderId String? @db.Uuid @map("sales_order_id")
+  invoiceNumber String @db.VarChar(50) @map("invoice_number")
+  invoiceDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("invoice_date")
+  dueDate DateTime? @db.Date @map("due_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  subtotal Decimal @default(0) @db.Decimal(18, 2) @map("subtotal")
+  taxAmount Decimal @default(0) @db.Decimal(18, 2) @map("tax_amount")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  totalAmount Decimal @default(0) @db.Decimal(18, 2) @map("total_amount")
+  paidAmount Decimal @default(0) @db.Decimal(18, 2) @map("paid_amount")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company          Company             @relation(fields: [companyId], references: [id])
+  branch           Branch?             @relation(fields: [branchId], references: [id])
+  customer         Customer            @relation(fields: [customerId], references: [id])
+  salesOrder       SalesOrder?         @relation(fields: [salesOrderId], references: [id])
+  items            SalesInvoiceItem[]
+  customerPayments CustomerPayment[]
+
+  @@unique([companyId, invoiceNumber])
+  @@map("sales_invoices")
+}
+
+model SalesInvoiceItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  invoiceId String @db.Uuid @map("invoice_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitPrice Decimal @db.Decimal(18, 2) @map("unit_price")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  taxId String? @db.Uuid @map("tax_id")
+  lineTotal Decimal @default(0) @db.Decimal(18, 2) @map("line_total")
+
+  invoice SalesInvoice    @relation(fields: [invoiceId], references: [id])
+  variant ProductVariant  @relation(fields: [variantId], references: [id])
+
+  @@map("sales_invoice_items")
+}
+
+model CustomerPayment {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  customerId String @db.Uuid @map("customer_id")
+  invoiceId String? @db.Uuid @map("invoice_id")
+  paymentNumber String @db.VarChar(50) @map("payment_number")
+  paymentDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("payment_date")
+  amount Decimal @db.Decimal(18, 2) @map("amount")
+  paymentMethod String @db.VarChar(30) @map("payment_method")
+  referenceNumber String? @db.VarChar(100) @map("reference_number")
+  status String @default("posted") @db.VarChar(20) @map("status")
+
+  company Company      @relation(fields: [companyId], references: [id])
+  customer Customer    @relation(fields: [customerId], references: [id])
+  invoice SalesInvoice? @relation(fields: [invoiceId], references: [id])
+
+  @@unique([companyId, paymentNumber])
+  @@map("customer_payments")
+}
+
+model PurchaseRequest {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  requestNumber String @db.VarChar(50) @map("request_number")
+  requestDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("request_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  requestedBy String? @db.Uuid @map("requested_by")
+
+  company       Company              @relation(fields: [companyId], references: [id])
+  branch        Branch?              @relation(fields: [branchId], references: [id])
+  items         PurchaseRequestItem[]
+  purchaseOrders PurchaseOrder[]
+
+  @@unique([companyId, requestNumber])
+  @@map("purchase_requests")
+}
+
+model PurchaseRequestItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  requestId String @db.Uuid @map("request_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  notes String? @map("notes")
+
+  request PurchaseRequest @relation(fields: [requestId], references: [id])
+  variant ProductVariant  @relation(fields: [variantId], references: [id])
+
+  @@map("purchase_request_items")
+}
+
+model PurchaseOrder {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  supplierId String @db.Uuid @map("supplier_id")
+  requestId String? @db.Uuid @map("request_id")
+  orderNumber String @db.VarChar(50) @map("order_number")
+  orderDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("order_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  subtotal Decimal @default(0) @db.Decimal(18, 2) @map("subtotal")
+  taxAmount Decimal @default(0) @db.Decimal(18, 2) @map("tax_amount")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  totalAmount Decimal @default(0) @db.Decimal(18, 2) @map("total_amount")
+  createdBy String? @db.Uuid @map("created_by")
+
+  company       Company            @relation(fields: [companyId], references: [id])
+  branch        Branch?            @relation(fields: [branchId], references: [id])
+  supplier      Supplier           @relation(fields: [supplierId], references: [id])
+  request       PurchaseRequest?   @relation(fields: [requestId], references: [id])
+  items         PurchaseOrderItem[]
+  goodsReceipts GoodsReceipt[]
+  purchaseInvoices PurchaseInvoice[]
+
+  @@unique([companyId, orderNumber])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  purchaseOrderId String @db.Uuid @map("purchase_order_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitPrice Decimal @db.Decimal(18, 2) @map("unit_price")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  taxId String? @db.Uuid @map("tax_id")
+  lineTotal Decimal @default(0) @db.Decimal(18, 2) @map("line_total")
+
+  purchaseOrder PurchaseOrder  @relation(fields: [purchaseOrderId], references: [id])
+  variant       ProductVariant @relation(fields: [variantId], references: [id])
+
+  @@map("purchase_order_items")
+}
+
+model GoodsReceipt {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  supplierId String @db.Uuid @map("supplier_id")
+  purchaseOrderId String? @db.Uuid @map("purchase_order_id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  receiptNumber String @db.VarChar(50) @map("receipt_number")
+  receiptDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("receipt_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+
+  company       Company            @relation(fields: [companyId], references: [id])
+  supplier      Supplier           @relation(fields: [supplierId], references: [id])
+  purchaseOrder PurchaseOrder?     @relation(fields: [purchaseOrderId], references: [id])
+  warehouse     Warehouse          @relation(fields: [warehouseId], references: [id])
+  items         GoodsReceiptItem[]
+
+  @@unique([companyId, receiptNumber])
+  @@map("goods_receipts")
+}
+
+model GoodsReceiptItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  receiptId String @db.Uuid @map("receipt_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitCost Decimal @default(0) @db.Decimal(18, 2) @map("unit_cost")
+  batchId String? @db.Uuid @map("batch_id")
+  serialId String? @db.Uuid @map("serial_id")
+
+  receipt GoodsReceipt    @relation(fields: [receiptId], references: [id])
+  variant ProductVariant  @relation(fields: [variantId], references: [id])
+
+  @@map("goods_receipt_items")
+}
+
+model PurchaseInvoice {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  supplierId String @db.Uuid @map("supplier_id")
+  purchaseOrderId String? @db.Uuid @map("purchase_order_id")
+  invoiceNumber String @db.VarChar(50) @map("invoice_number")
+  supplierInvoiceNumber String? @db.VarChar(100) @map("supplier_invoice_number")
+  invoiceDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("invoice_date")
+  dueDate DateTime? @db.Date @map("due_date")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  subtotal Decimal @default(0) @db.Decimal(18, 2) @map("subtotal")
+  taxAmount Decimal @default(0) @db.Decimal(18, 2) @map("tax_amount")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  totalAmount Decimal @default(0) @db.Decimal(18, 2) @map("total_amount")
+  paidAmount Decimal @default(0) @db.Decimal(18, 2) @map("paid_amount")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company          Company              @relation(fields: [companyId], references: [id])
+  supplier         Supplier             @relation(fields: [supplierId], references: [id])
+  purchaseOrder    PurchaseOrder?       @relation(fields: [purchaseOrderId], references: [id])
+  items            PurchaseInvoiceItem[]
+  supplierPayments SupplierPayment[]
+
+  @@unique([companyId, invoiceNumber])
+  @@map("purchase_invoices")
+}
+
+model PurchaseInvoiceItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  invoiceId String @db.Uuid @map("invoice_id")
+  variantId String @db.Uuid @map("variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitPrice Decimal @db.Decimal(18, 2) @map("unit_price")
+  discountAmount Decimal @default(0) @db.Decimal(18, 2) @map("discount_amount")
+  taxId String? @db.Uuid @map("tax_id")
+  lineTotal Decimal @default(0) @db.Decimal(18, 2) @map("line_total")
+
+  invoice PurchaseInvoice @relation(fields: [invoiceId], references: [id])
+  variant ProductVariant  @relation(fields: [variantId], references: [id])
+
+  @@map("purchase_invoice_items")
+}
+
+model SupplierPayment {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  supplierId String @db.Uuid @map("supplier_id")
+  invoiceId String? @db.Uuid @map("invoice_id")
+  paymentNumber String @db.VarChar(50) @map("payment_number")
+  paymentDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("payment_date")
+  amount Decimal @db.Decimal(18, 2) @map("amount")
+  paymentMethod String @db.VarChar(30) @map("payment_method")
+  referenceNumber String? @db.VarChar(100) @map("reference_number")
+  status String @default("posted") @db.VarChar(20) @map("status")
+
+  company  Company         @relation(fields: [companyId], references: [id])
+  supplier Supplier        @relation(fields: [supplierId], references: [id])
+  invoice  PurchaseInvoice? @relation(fields: [invoiceId], references: [id])
+
+  @@unique([companyId, paymentNumber])
+  @@map("supplier_payments")
+}
+
+model FiscalPeriod {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  name String @db.VarChar(30) @map("name")
+  startDate DateTime @db.Date @map("start_date")
+  endDate DateTime @db.Date @map("end_date")
+  status String @default("open") @db.VarChar(20) @map("status")
+
+  company        Company         @relation(fields: [companyId], references: [id])
+  journalEntries JournalEntry[]
+
+  @@unique([companyId, name])
+  @@map("fiscal_periods")
+}
+
+model ChartOfAccount {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  parentId String? @db.Uuid @map("parent_id")
+  accountCode String @db.VarChar(30) @map("account_code")
+  accountName String @db.VarChar(150) @map("account_name")
+  accountType String @db.VarChar(30) @map("account_type")
+  isHeader Boolean @default(false) @map("is_header")
+  isActive Boolean @default(true) @map("is_active")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  journalEntryLines JournalEntryLine[]
+  cashAccounts      CashAccount[]
+  expenses          Expense[]
+  arSettings        CompanyAccountSetting[] @relation("ArAccount")
+  apSettings        CompanyAccountSetting[] @relation("ApAccount")
+  revenueSettings   CompanyAccountSetting[] @relation("RevenueAccount")
+  taxSettings       CompanyAccountSetting[] @relation("TaxAccount")
+  cogsSettings      CompanyAccountSetting[] @relation("CogsAccount")
+  inventorySettings CompanyAccountSetting[] @relation("InventoryAccount")
+  cashSettings      CompanyAccountSetting[] @relation("CashAccount")
+  grIrSettings      CompanyAccountSetting[] @relation("GrIrAccount")
+
+  @@unique([companyId, accountCode])
+  @@map("chart_of_accounts")
+}
+
+model CashAccount {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  accountId String @db.Uuid @map("account_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(150) @map("name")
+  accountType String @default("cash") @db.VarChar(20) @map("account_type")
+
+  company Company        @relation(fields: [companyId], references: [id])
+  account ChartOfAccount @relation(fields: [accountId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("cash_accounts")
+}
+
+model JournalEntry {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  fiscalPeriodId String @db.Uuid @map("fiscal_period_id")
+  journalNumber String @db.VarChar(50) @map("journal_number")
+  journalDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("journal_date")
+  description String? @map("description")
+  referenceType String? @db.VarChar(50) @map("reference_type")
+  referenceId String? @db.Uuid @map("reference_id")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company      Company              @relation(fields: [companyId], references: [id])
+  fiscalPeriod FiscalPeriod         @relation(fields: [fiscalPeriodId], references: [id])
+  lines        JournalEntryLine[]
+
+  @@unique([companyId, journalNumber])
+  @@map("journal_entries")
+}
+
+model JournalEntryLine {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  journalEntryId String @db.Uuid @map("journal_entry_id")
+  accountId String @db.Uuid @map("account_id")
+  description String? @map("description")
+  debit Decimal @default(0) @db.Decimal(18, 2) @map("debit")
+  credit Decimal @default(0) @db.Decimal(18, 2) @map("credit")
+  customerId String? @db.Uuid @map("customer_id")
+  supplierId String? @db.Uuid @map("supplier_id")
+
+  journalEntry JournalEntry   @relation(fields: [journalEntryId], references: [id])
+  account      ChartOfAccount @relation(fields: [accountId], references: [id])
+
+  @@map("journal_entry_lines")
+}
+
+model Expense {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  branchId String? @db.Uuid @map("branch_id")
+  accountId String @db.Uuid @map("account_id")
+  expenseNumber String @db.VarChar(50) @map("expense_number")
+  expenseDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("expense_date")
+  description String @map("description")
+  amount Decimal @db.Decimal(18, 2) @map("amount")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+
+  company Company        @relation(fields: [companyId], references: [id])
+  account ChartOfAccount @relation(fields: [accountId], references: [id])
+
+  @@unique([companyId, expenseNumber])
+  @@map("expenses")
+}
+
+model WorkCenter {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(150) @map("name")
+  hourlyCost Decimal @default(0) @db.Decimal(18, 2) @map("hourly_cost")
+  status String @default("active") @db.VarChar(20) @map("status")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, code])
+  @@map("work_centers")
+}
+
+model BillOfMaterial {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  finishedVariantId String @db.Uuid @map("finished_variant_id")
+  version String @default("1") @db.VarChar(30) @map("version")
+  outputQuantity Decimal @db.Decimal(18, 3) @map("output_quantity")
+  isActive Boolean @default(true) @map("is_active")
+
+  company        Company             @relation(fields: [companyId], references: [id])
+  finishedVariant ProductVariant     @relation("BomFinished", fields: [finishedVariantId], references: [id])
+  items          BomItem[]
+  productionOrders ProductionOrder[]
+
+  @@unique([companyId, finishedVariantId, version])
+  @@map("bill_of_materials")
+}
+
+model BomItem {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  bomId String @db.Uuid @map("bom_id")
+  materialVariantId String @db.Uuid @map("material_variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  scrapPercent Decimal @default(0) @db.Decimal(7, 4) @map("scrap_percent")
+
+  bom            BillOfMaterial @relation(fields: [bomId], references: [id])
+  materialVariant ProductVariant @relation("BomMaterial", fields: [materialVariantId], references: [id])
+
+  @@map("bom_items")
+}
+
+model ProductionOrder {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  bomId String? @db.Uuid @map("bom_id")
+  warehouseId String @db.Uuid @map("warehouse_id")
+  orderNumber String @db.VarChar(50) @map("order_number")
+  plannedDate DateTime @default(dbgenerated("CURRENT_DATE")) @db.Date @map("planned_date")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  status String @default("draft") @db.VarChar(20) @map("status")
+  createdBy String? @db.Uuid @map("created_by")
+
+  bom       BillOfMaterial?     @relation(fields: [bomId], references: [id])
+  warehouse Warehouse           @relation(fields: [warehouseId], references: [id])
+  materials ProductionMaterial[]
+  outputs   ProductionOutput[]
+
+  @@unique([companyId, orderNumber])
+  @@map("production_orders")
+}
+
+model ProductionMaterial {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  productionOrderId String @db.Uuid @map("production_order_id")
+  materialVariantId String @db.Uuid @map("material_variant_id")
+  plannedQuantity Decimal @db.Decimal(18, 3) @map("planned_quantity")
+  usedQuantity Decimal @default(0) @db.Decimal(18, 3) @map("used_quantity")
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  materialVariant ProductVariant  @relation("ProductionMaterial", fields: [materialVariantId], references: [id])
+
+  @@map("production_materials")
+}
+
+model ProductionOutput {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  productionOrderId String @db.Uuid @map("production_order_id")
+  outputVariantId String @db.Uuid @map("output_variant_id")
+  quantity Decimal @db.Decimal(18, 3) @map("quantity")
+  unitCost Decimal @default(0) @db.Decimal(18, 2) @map("unit_cost")
+
+  productionOrder ProductionOrder @relation(fields: [productionOrderId], references: [id])
+  outputVariant   ProductVariant  @relation("ProductionOutput", fields: [outputVariantId], references: [id])
+
+  @@map("production_outputs")
+}
+
+model ApprovalWorkflow {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  documentType String @db.VarChar(50) @map("document_type")
+  name String @db.VarChar(100) @map("name")
+  isActive Boolean @default(true) @map("is_active")
+
+  steps            ApprovalStep[]
+  approvalRequests ApprovalRequest[]
+
+  @@unique([companyId, documentType, name])
+  @@map("approval_workflows")
+}
+
+model ApprovalStep {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  workflowId String @db.Uuid @map("workflow_id")
+  stepNumber Int @map("step_number")
+  roleId String? @db.Uuid @map("role_id")
+  minimumApprovals Int @default(1) @map("minimum_approvals")
+
+  workflow ApprovalWorkflow @relation(fields: [workflowId], references: [id])
+  role     Role?            @relation(fields: [roleId], references: [id])
+
+  @@unique([workflowId, stepNumber])
+  @@map("approval_steps")
+}
+
+model ApprovalRequest {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  workflowId String @db.Uuid @map("workflow_id")
+  documentType String @db.VarChar(50) @map("document_type")
+  documentId String @db.Uuid @map("document_id")
+  currentStep Int @default(1) @map("current_step")
+  status String @default("pending") @db.VarChar(20) @map("status")
+  requestedBy String? @db.Uuid @map("requested_by")
+  requestedAt DateTime @default(now()) @db.Timestamptz(6) @map("requested_at")
+
+  workflow         ApprovalWorkflow  @relation(fields: [workflowId], references: [id])
+  approvalActions ApprovalAction[]
+
+  @@map("approval_requests")
+}
+
+model ApprovalAction {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  approvalRequestId String @db.Uuid @map("approval_request_id")
+  stepNumber Int @map("step_number")
+  actedBy String @db.Uuid @map("acted_by")
+  action String @db.VarChar(20) @map("action")
+  notes String? @map("notes")
+  actedAt DateTime @default(now()) @db.Timestamptz(6) @map("acted_at")
+
+  approvalRequest ApprovalRequest @relation(fields: [approvalRequestId], references: [id])
+
+  @@map("approval_actions")
+}
+
+model AuditLog {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String? @db.Uuid @map("company_id")
+  userId String? @db.Uuid @map("user_id")
+  tableName String @db.VarChar(100) @map("table_name")
+  recordId String? @db.Uuid @map("record_id")
+  action String @db.VarChar(20) @map("action")
+  oldData Json? @map("old_data")
+  newData Json? @map("new_data")
+  ipAddress String? @map("ip_address")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  @@index([tableName, recordId])
+  @@map("audit_logs")
+}
+
+model Attachment {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String? @db.Uuid @map("company_id")
+  tableName String @db.VarChar(100) @map("table_name")
+  recordId String @db.Uuid @map("record_id")
+  fileName String @db.VarChar(255) @map("file_name")
+  fileUrl String @map("file_url")
+  mimeType String? @db.VarChar(100) @map("mime_type")
+  fileSize BigInt? @map("file_size")
+  uploadedBy String? @db.Uuid @map("uploaded_by")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  @@map("attachments")
+}
+
+model DocumentSequence {
+  companyId String @db.Uuid @map("company_id")
+  docType String @db.VarChar(20) @map("doc_type")
+  year Int @map("year")
+  lastNumber Int @default(0) @map("last_number")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@id([companyId, docType, year])
+  @@map("document_sequences")
+}
+
+model IdempotencyKey {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String @db.Uuid @map("company_id")
+  key String @db.VarChar(100) @map("key")
+  endpoint String @db.VarChar(200) @map("endpoint")
+  requestHash String? @db.VarChar(64) @map("request_hash")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, key])
+  @@map("idempotency_keys")
+}
+
+model CompanyAccountSetting {
+  companyId String @id @db.Uuid @map("company_id")
+  arAccountId String? @db.Uuid @map("ar_account_id")
+  apAccountId String? @db.Uuid @map("ap_account_id")
+  revenueAccountId String? @db.Uuid @map("revenue_account_id")
+  taxAccountId String? @db.Uuid @map("tax_account_id")
+  cogsAccountId String? @db.Uuid @map("cogs_account_id")
+  inventoryAccountId String? @db.Uuid @map("inventory_account_id")
+  cashAccountId String? @db.Uuid @map("cash_account_id")
+  grIrAccountId String? @db.Uuid @map("gr_ir_account_id")
+
+  company        Company        @relation(fields: [companyId], references: [id])
+  arAccount      ChartOfAccount? @relation("ArAccount", fields: [arAccountId], references: [id])
+  apAccount      ChartOfAccount? @relation("ApAccount", fields: [apAccountId], references: [id])
+  revenueAccount ChartOfAccount? @relation("RevenueAccount", fields: [revenueAccountId], references: [id])
+  taxAccount     ChartOfAccount? @relation("TaxAccount", fields: [taxAccountId], references: [id])
+  cogsAccount    ChartOfAccount? @relation("CogsAccount", fields: [cogsAccountId], references: [id])
+  inventoryAccount ChartOfAccount? @relation("InventoryAccount", fields: [inventoryAccountId], references: [id])
+  cashAccount    ChartOfAccount? @relation("CashAccount", fields: [cashAccountId], references: [id])
+  grIrAccount    ChartOfAccount? @relation("GrIrAccount", fields: [grIrAccountId], references: [id])
+
+  @@map("company_account_settings")
+}
