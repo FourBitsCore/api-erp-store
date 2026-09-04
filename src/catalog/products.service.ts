@@ -20,6 +20,7 @@ const PRODUCT_INCLUDE = {
   category: true,
   brand: true,
   baseUnit: true,
+  type: true,
 } satisfies Prisma.ProductInclude;
 
 @Injectable()
@@ -39,6 +40,28 @@ export class ProductsService {
     }
     await this.validateReferences(dto, ctx.companyId);
 
+    let productTypeId = dto.productTypeId;
+    let productType = dto.productType ?? 'simple';
+
+    if (productTypeId) {
+      const type = await this.prisma.productType.findFirst({
+        where: { id: productTypeId, OR: [{ companyId: ctx.companyId }, { companyId: null }] },
+      });
+      if (!type) {
+        throw new AppException('INVALID_REFERENCE', 'Product type not found', 400, {
+          productTypeId,
+        });
+      }
+      productType = type.code;
+    } else if (productType) {
+      const type = await this.prisma.productType.findFirst({
+        where: { code: productType, OR: [{ companyId: ctx.companyId }, { companyId: null }] },
+      });
+      if (type) {
+        productTypeId = type.id;
+      }
+    }
+
     const product = await this.prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
         data: {
@@ -46,7 +69,8 @@ export class ProductsService {
           code: dto.code,
           name: dto.name,
           description: dto.description,
-          productType: dto.productType,
+          productType,
+          productTypeId,
           categoryId: dto.categoryId,
           brandId: dto.brandId,
           baseUnitId: dto.baseUnitId,

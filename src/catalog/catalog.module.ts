@@ -5,6 +5,8 @@ import { PriceListsController } from './price-lists.controller';
 import { PriceListsService } from './price-lists.service';
 import { ProductCategoriesController } from './product-categories.controller';
 import { ProductCategoriesService } from './product-categories.service';
+import { ProductTypesController } from './product-types.controller';
+import { ProductTypesService } from './product-types.service';
 import { ProductVariantsController } from './product-variants.controller';
 import { ProductVariantsService } from './product-variants.service';
 import { ProductsController } from './products.controller';
@@ -19,6 +21,7 @@ import { UnitsService } from './units.service';
     ProductsController,
     ProductVariantsController,
     ProductCategoriesController,
+    ProductTypesController,
     BrandsController,
     TaxesController,
     PriceListsController,
@@ -28,6 +31,7 @@ import { UnitsService } from './units.service';
     ProductsService,
     ProductVariantsService,
     ProductCategoriesService,
+    ProductTypesService,
     BrandsService,
     TaxesService,
     PriceListsService,

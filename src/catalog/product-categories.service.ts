@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { AuditService } from '../audit/audit.service';
 import { AuthContext } from '../common/decorators/auth-context.decorator';
+import { PageMetaDto, buildSafeOrderBy, pageParams, toPage } from '../common/dto/pagination.dto';
 import { AppException } from '../common/exceptions/app.exception';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProductCategoryDto } from './dto/create-product-category.dto';
+import { ListProductCategoriesDto } from './dto/list-product-categories.dto';
 import { UpdateProductCategoryDto } from './dto/update-product-category.dto';
 
 @Injectable()
@@ -36,11 +39,30 @@ export class ProductCategoriesService {
     return category;
   }
 
-  async list(ctx: AuthContext) {
-    return this.prisma.productCategory.findMany({
-      where: { companyId: ctx.companyId },
-      orderBy: { code: 'asc' },
-    });
+  async list(dto: ListProductCategoriesDto, ctx: AuthContext) {
+    const where: Prisma.ProductCategoryWhereInput = {
+      companyId: ctx.companyId,
+      ...(dto.status ? { status: dto.status } : {}),
+      ...(dto.search
+        ? {
+            OR: [
+              { code: { contains: dto.search, mode: 'insensitive' } },
+              { name: { contains: dto.search, mode: 'insensitive' } },
+            ],
+          }
+        : {}),
+    };
+
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.productCategory.findMany({
+        where,
+        orderBy: buildSafeOrderBy(dto.sort, 'productCategory', { code: 'asc' }),
+        ...pageParams(dto),
+      }),
+      this.prisma.productCategory.count({ where }),
+    ]);
+
+    return toPage(data, new PageMetaDto(dto.page, dto.limit, total));
   }
 
   async findOne(id: string, ctx: AuthContext) {

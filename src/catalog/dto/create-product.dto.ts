@@ -59,8 +59,13 @@ export class CreateProductDto {
   @IsString()
   description?: string;
 
-  @IsIn(['simple', 'variable', 'service', 'raw_material', 'finished_good'])
-  productType!: string;
+  @IsOptional()
+  @IsString()
+  productType?: string;
+
+  @IsOptional()
+  @IsUUID()
+  productTypeId?: string;
 
   @IsOptional()
   @IsUUID()

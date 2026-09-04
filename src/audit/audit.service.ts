@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type AuditAction = 'insert' | 'update' | 'delete' | 'login';
+export type AuditAction = 'insert' | 'update' | 'delete' | 'login' | 'deactivate';
 
 export interface AuditInput {
   companyId?: string | null;

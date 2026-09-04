@@ -587,6 +587,162 @@
           }
         },
         {
+          "name": "List Product Types",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Company-Id",
+                "value": "{{companyId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-types"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Product Type by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Company-Id",
+                "value": "{{companyId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-types/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-types",
+                ":id"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Product Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Company-Id",
+                "value": "{{companyId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-types",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-types"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"SPAREPART\",\n  \"name\": \"Suku Cadang\",\n  \"description\": \"Komponen pengganti\",\n  \"isStockable\": true,\n  \"isService\": false,\n  \"hasVariants\": false,\n  \"hasBom\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Update Product Type",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "X-Company-Id",
+                "value": "{{companyId}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-types/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-types",
+                ":id"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Suku Cadang & Spare Part\",\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Deactivate Product Type",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Company-Id",
+                "value": "{{companyId}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-types/:id/deactivate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-types",
+                ":id",
+                "deactivate"
+              ]
+            }
+          }
+        },
+        {
           "name": "Create Product Category",
           "request": {
             "method": "POST",
@@ -634,7 +790,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/product-categories?page=1&limit=20",
+              "raw": "{{baseUrl}}/product-categories?search=&page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -642,6 +798,10 @@
                 "product-categories"
               ],
               "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
                 {
                   "key": "page",
                   "value": "1"
@@ -702,12 +862,26 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/brands",
+              "raw": "{{baseUrl}}/brands?search=&page=1&limit=20",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "brands"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
               ]
             }
           }

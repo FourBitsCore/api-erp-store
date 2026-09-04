@@ -254,6 +254,32 @@ async function main(): Promise<void> {
     });
   }
 
+  for (const [code, name, description, isStockable, isService, hasVariants, hasBom] of [
+    ['simple', 'Simple Product', 'Standard standalone physical product with stock tracking', true, false, false, false],
+    ['variable', 'Variable Product', 'Product with multiple variants (attributes, sizes, colors)', true, false, true, false],
+    ['service', 'Service / Jasa', 'Non-physical service without inventory stock tracking', false, true, false, false],
+    ['raw_material', 'Raw Material', 'Material consumed during production manufacturing', true, false, false, false],
+    ['finished_good', 'Finished Good', 'Manufactured product produced from Bill of Materials (BOM)', true, false, false, true],
+  ] as const) {
+    const existing = await prisma.productType.findFirst({
+      where: { companyId: null, code },
+    });
+    if (!existing) {
+      await prisma.productType.create({
+        data: {
+          companyId: null,
+          code,
+          name,
+          description,
+          isStockable,
+          isService,
+          hasVariants,
+          hasBom,
+        },
+      });
+    }
+  }
+
   const permissionRecords = new Map<string, { id: string }>();
   for (const [code, name] of PERMISSIONS) {
     const permission = await prisma.permission.upsert({

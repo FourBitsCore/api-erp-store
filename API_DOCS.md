@@ -672,7 +672,9 @@ Permission: `products:create`
 
 ### GET `/product-categories`
 
-**Response:** Array of categories.
+**Query:** `search`, `page`, `limit`, `sort`, `status`
+
+**Response:** Paginated categories.
 
 ### PATCH `/product-categories/:id`
 
@@ -704,7 +706,9 @@ Permission: `products:create`
 
 ### GET `/brands`
 
-**Response:** Array of brands.
+**Query:** `search`, `page`, `limit`, `sort`
+
+**Response:** Paginated brands.
 
 ---
 
@@ -740,6 +744,83 @@ Global master data (satuan / UOM). Header `X-Company-Id` opsional.
 ### GET `/units/:id`
 
 **Response:** Single unit object.
+
+---
+
+## 11b. Product Types
+
+### GET `/product-types`
+
+Company-scoped master data. Uses header `X-Company-Id`. Returns company types + system defaults (`companyId: null`).
+
+**Query:** `search`, `page`, `limit`, `sort`, `status`, `isStockable`, `isService`, `hasVariants`, `hasBom`
+
+**System defaults seeded:** `simple`, `variable`, `service`, `raw_material`, `finished_good`
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "companyId": null,
+      "code": "simple",
+      "name": "Simple Product",
+      "description": "Standard standalone physical product with stock tracking",
+      "isStockable": true,
+      "isService": false,
+      "hasVariants": false,
+      "hasBom": false,
+      "status": "active"
+    }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 }
+}
+```
+
+### POST `/product-types`
+
+Permission: `products:create`
+
+**Body:**
+```json
+{
+  "code": "SPAREPART",
+  "name": "Suku Cadang",
+  "description": "Komponen pengganti",
+  "isStockable": true,
+  "isService": false,
+  "hasVariants": false,
+  "hasBom": false
+}
+```
+
+**Required:** `code`, `name`
+
+### GET `/product-types/:id`
+
+**Response:** Single product type object.
+
+### PATCH `/product-types/:id`
+
+Permission: `products:update`
+
+**Body (partial):**
+```json
+{
+  "name": "Suku Cadang & Spare Part",
+  "description": "Update description",
+  "isStockable": true,
+  "status": "active"
+}
+```
+
+> Note: System-default types (`companyId: null`) hanya bisa diubah oleh user dengan role `ADMIN`.
+
+### POST `/product-types/:id/deactivate`
+
+Permission: `products:update`
 
 ---
 

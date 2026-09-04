@@ -34,6 +34,7 @@ model Company {
   fiscalPeriods       FiscalPeriod[]
   chartOfAccounts     ChartOfAccount[]
   priceLists          PriceList[]
+  productTypes        ProductType[]
   productCategories   ProductCategory[]
   brands              Brand[]
   productAttributes   ProductAttribute[]
@@ -281,25 +282,48 @@ model Product {
   companyId String @db.Uuid @map("company_id")
   categoryId String? @db.Uuid @map("category_id")
   brandId String? @db.Uuid @map("brand_id")
+  productTypeId String? @db.Uuid @map("product_type_id")
   baseUnitId String @db.Uuid @map("base_unit_id")
   code String @db.VarChar(50) @map("code")
   name String @db.VarChar(200) @map("name")
   description String? @map("description")
-  productType String @default("variable") @db.VarChar(20) @map("product_type")
+  productType String @default("variable") @db.VarChar(50) @map("product_type")
   trackBatch Boolean @default(false) @map("track_batch")
   trackSerial Boolean @default(false) @map("track_serial")
   status String @default("active") @db.VarChar(20) @map("status")
   createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
   updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
 
-  company  Company           @relation(fields: [companyId], references: [id])
-  category ProductCategory?  @relation(fields: [categoryId], references: [id])
-  brand    Brand?            @relation(fields: [brandId], references: [id])
-  baseUnit Unit              @relation(fields: [baseUnitId], references: [id])
-  variants ProductVariant[]
+  company     Company          @relation(fields: [companyId], references: [id])
+  category    ProductCategory? @relation(fields: [categoryId], references: [id])
+  brand       Brand?           @relation(fields: [brandId], references: [id])
+  type        ProductType?     @relation(fields: [productTypeId], references: [id])
+  baseUnit    Unit             @relation(fields: [baseUnitId], references: [id])
+  variants    ProductVariant[]
 
   @@unique([companyId, code])
   @@map("products")
+}
+
+model ProductType {
+  id String @id @db.Uuid @default(dbgenerated("gen_random_uuid()")) @map("id")
+  companyId String? @db.Uuid @map("company_id")
+  code String @db.VarChar(50) @map("code")
+  name String @db.VarChar(100) @map("name")
+  description String? @map("description")
+  isStockable Boolean @default(true) @map("is_stockable")
+  isService Boolean @default(false) @map("is_service")
+  hasVariants Boolean @default(false) @map("has_variants")
+  hasBom Boolean @default(false) @map("has_bom")
+  status String @default("active") @db.VarChar(20) @map("status")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  updatedAt DateTime @updatedAt @db.Timestamptz(6) @map("updated_at")
+
+  company  Company?  @relation(fields: [companyId], references: [id])
+  products Product[]
+
+  @@unique([companyId, code])
+  @@map("product_types")
 }
 
 model ProductAttribute {

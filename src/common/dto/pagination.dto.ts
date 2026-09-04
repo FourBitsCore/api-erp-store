@@ -74,6 +74,9 @@ const ALLOWED_SORT_FIELDS: Record<string, string[]> = {
   stockBalance: ['quantity', 'reservedQuantity', 'variantId', 'warehouseId'],
   stockTransaction: ['transactionType', 'quantity', 'createdAt', 'companyId'],
   unit: ['code', 'name', 'decimalPlaces'],
+  productType: ['code', 'name', 'isStockable', 'isService', 'hasVariants', 'hasBom', 'status', 'createdAt'],
+  productCategory: ['code', 'name', 'status', 'companyId'],
+  brand: ['name', 'companyId'],
 };
 
 export function buildOrderBy(sort?: string): Record<string, 'asc' | 'desc'> | undefined {
