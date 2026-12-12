@@ -34,7 +34,13 @@ const ORDER_DETAIL_INCLUDE = {
 } as const;
 
 const ORDER_LIST_INCLUDE = {
-  bom: { select: { id: true, version: true } },
+  bom: {
+    select: {
+      id: true,
+      version: true,
+      finishedVariant: { select: { id: true, sku: true, variantName: true } },
+    },
+  },
   warehouse: { select: { id: true, code: true, name: true } },
   _count: { select: { materials: true, outputs: true } },
 } as const;

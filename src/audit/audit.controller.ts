@@ -14,6 +14,7 @@ export class AuditController {
     @AuthContext() ctx: AuthContext,
     @Query() pagination: PaginationDto,
     @Query('tableName') tableName?: string,
+    @Query('action') action?: string,
     @Query('recordId') recordId?: string,
     @Query('userId') userId?: string,
     @Query('from') from?: string,
@@ -22,6 +23,7 @@ export class AuditController {
     const where = {
       companyId: ctx.companyId,
       ...(tableName ? { tableName } : {}),
+      ...(action ? { action } : {}),
       ...(recordId ? { recordId } : {}),
       ...(userId ? { userId } : {}),
       ...(from || to
@@ -43,6 +45,21 @@ export class AuditController {
       this.prisma.auditLog.count({ where }),
     ]);
 
-    return toPage(items, new PageMetaDto(pagination.page, pagination.limit, total));
+    const userIds = [
+      ...new Set(items.map((item) => item.userId).filter((id): id is string => Boolean(id))),
+    ];
+    const users = userIds.length
+      ? await this.prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, username: true, fullName: true },
+        })
+      : [];
+    const userMap = new Map(users.map((user) => [user.id, user]));
+    const data = items.map((item) => ({
+      ...item,
+      actor: item.userId ? userMap.get(item.userId) ?? null : null,
+    }));
+
+    return toPage(data, new PageMetaDto(pagination.page, pagination.limit, total));
   }
 }

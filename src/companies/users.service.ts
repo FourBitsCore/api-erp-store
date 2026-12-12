@@ -36,7 +36,7 @@ export class UsersService {
         userRoles: {
           create: (dto.roles ?? []).map((role) => ({
             role: { connect: { code: role.roleCode } },
-            companyId: role.companyId,
+            company: role.companyId ? { connect: { id: role.companyId } } : undefined,
           })),
         },
       },

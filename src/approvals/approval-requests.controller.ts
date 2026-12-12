@@ -1,16 +1,26 @@
 import { Body, Controller, Get, Headers, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { AuthContext } from '../common/decorators/auth-context.decorator';
 import { RequirePermissions } from '../common/decorators/require-permissions.decorator';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { ApprovalRequestsService } from './approval-requests.service';
 
 class ApproveRejectDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
   notes?: string;
 }
 
 class SubmitApprovalDto {
+  @IsString()
+  @MaxLength(50)
   documentType!: string;
+
+  @IsUUID()
   documentId!: string;
+
+  @IsUUID()
   workflowId!: string;
 }
 
