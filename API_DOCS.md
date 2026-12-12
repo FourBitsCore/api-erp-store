@@ -710,13 +710,58 @@ Permission: `products:create`
 
 **Response:** Paginated brands.
 
+### GET `/brands/:id`
+
+**Response:** Single brand object.
+
+### PATCH `/brands/:id`
+
+Permission: `products:update`
+
+**Body:**
+```json
+{
+  "name": "Samsung Electronics"
+}
+```
+
+### DELETE `/brands/:id`
+
+Permission: `products:update`
+
+Menghapus brand jika belum digunakan oleh produk.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "deleted": true
+  }
+}
+```
+
 ---
 
 ## 11a. Units
 
-### GET `/units`
-
 Global master data (satuan / UOM). Header `X-Company-Id` opsional.
+
+### POST `/units`
+
+Permission: `products:create`
+
+**Body:**
+```json
+{
+  "code": "BOX",
+  "name": "Box",
+  "decimalPlaces": 0
+}
+```
+
+### GET `/units`
 
 **Query:** `search`, `page`, `limit`, `sort`
 
@@ -744,6 +789,36 @@ Global master data (satuan / UOM). Header `X-Company-Id` opsional.
 ### GET `/units/:id`
 
 **Response:** Single unit object.
+
+### PATCH `/units/:id`
+
+Permission: `products:update`
+
+**Body:**
+```json
+{
+  "code": "BOX",
+  "name": "Kotak / Box",
+  "decimalPlaces": 0
+}
+```
+
+### DELETE `/units/:id`
+
+Permission: `products:update`
+
+Menghapus unit jika belum digunakan oleh produk atau varian produk.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "deleted": true
+  }
+}
+```
 
 ---
 
@@ -979,6 +1054,10 @@ Permission: `price_lists:create`
 
 ### GET `/price-lists`
 
+**Query:** `search`, `page`, `limit`, `sort`
+
+**Response:** Paginated price lists dengan total items count.
+
 ### GET `/price-lists/:id`
 
 **Response:** Price list dengan items:
@@ -998,6 +1077,36 @@ Permission: `price_lists:create`
         "minQuantity": "1"
       }
     ]
+  }
+}
+```
+
+### PATCH `/price-lists/:id`
+
+Permission: `price_lists:update`
+
+**Body:**
+```json
+{
+  "code": "PL-001",
+  "name": "Retail Price (Updated)",
+  "currencyCode": "IDR"
+}
+```
+
+### DELETE `/price-lists/:id`
+
+Permission: `price_lists:update`
+
+Menghapus price list dan semua item di dalamnya.
+
+**Response:**
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "deleted": true
   }
 }
 ```

@@ -83,6 +83,7 @@ model Branch {
   salesInvoices   SalesInvoice[]
   purchaseRequests PurchaseRequest[]
   purchaseOrders  PurchaseOrder[]
+  expenses        Expense[]
 
   @@unique([companyId, code])
   @@map("branches")
@@ -1077,6 +1078,7 @@ model Expense {
   createdBy String? @db.Uuid @map("created_by")
 
   company Company        @relation(fields: [companyId], references: [id])
+  branch  Branch?        @relation(fields: [branchId], references: [id])
   account ChartOfAccount @relation(fields: [accountId], references: [id])
 
   @@unique([companyId, expenseNumber])
