@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run vercel-build",
+  "functions": {
+    "api/[...path].js": {
+      "memory": 1024,
+      "maxDuration": 60,
+      "includeFiles": "{dist/**,prisma/**,node_modules/.prisma/**,node_modules/@prisma/client/**}"
+    }
+  }
+}
